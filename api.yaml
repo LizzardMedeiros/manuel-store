@@ -1,0 +1,243 @@
+openapi: 3.0.3
+info:
+  title: Package Manager API
+  description: API para gerenciamento de empacotamento de produtos em caixas
+  version: 1.0.0
+  contact:
+    name: Suporte API
+    email: luis.codemaker@gmail.com
+servers:
+  - url: http://localhost:3000/package-manager
+    description: Servidor Local
+
+paths:
+  /package-manager:
+    post:
+      summary: Gerenciar empacotamento de pedidos
+      description: |
+        Recebe uma lista de pedidos com produtos e suas dimensões, 
+        e retorna a otimização de como esses produtos devem ser 
+        organizados em caixas.
+      tags:
+        - Package Manager
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestEmpacotamento'
+            example:
+              pedidos:
+                - pedido_id: 1
+                  produtos:
+                    - produto_id: "PS5"
+                      dimensoes:
+                        altura: 40
+                        largura: 10
+                        comprimento: 25
+                    - produto_id: "Volante"
+                      dimensoes:
+                        altura: 40
+                        largura: 30
+                        comprimento: 30
+                - pedido_id: 2
+                  produtos:
+                    - produto_id: "Mouse"
+                      dimensoes:
+                        altura: 5
+                        largura: 10
+                        comprimento: 15
+                    - produto_id: "Teclado"
+                      dimensoes:
+                        altura: 3
+                        largura: 45
+                        comprimento: 15
+      responses:
+        '200':
+          description: Empacotamento processado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseEmpacotamento'
+              example:
+                pedidos:
+                  - pedido_id: 1
+                    caixas:
+                      - caixa_id: "caixa 3"
+                        produtos:
+                          - "PS5"
+                          - "Volante"
+                  - pedido_id: 2
+                    caixas:
+                      - caixa_id: "caixa 1"
+                        produtos:
+                          - "Mouse"
+                          - "Teclado"
+        '400':
+          description: Dados de entrada inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                codigo: 400
+                mensagem: "Dados de entrada inválidos"
+                detalhes: "O campo 'dimensoes' é obrigatório para todos os produtos"
+        '500':
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+
+components:
+  schemas:
+    RequestEmpacotamento:
+      type: object
+      required:
+        - pedidos
+      properties:
+        pedidos:
+          type: array
+          description: Lista de pedidos a serem empacotados
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Pedido'
+    
+    Pedido:
+      type: object
+      required:
+        - pedido_id
+        - produtos
+      properties:
+        pedido_id:
+          type: integer
+          description: Identificador único do pedido
+          example: 1
+        produtos:
+          type: array
+          description: Lista de produtos do pedido
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Produto'
+    
+    Produto:
+      type: object
+      required:
+        - produto_id
+        - dimensoes
+      properties:
+        produto_id:
+          type: string
+          description: Identificador único do produto
+          example: "PS5"
+        dimensoes:
+          $ref: '#/components/schemas/Dimensoes'
+        peso:
+          type: number
+          format: float
+          description: Peso do produto em gramas (opcional)
+          example: 4200.0
+    
+    Dimensoes:
+      type: object
+      required:
+        - altura
+        - largura
+        - comprimento
+      properties:
+        altura:
+          type: number
+          format: float
+          description: Altura do produto/caixa em centímetros
+          minimum: 0.1
+          example: 40.0
+        largura:
+          type: number
+          format: float
+          description: Largura do produto/caixa em centímetros
+          minimum: 0.1
+          example: 10.0
+        comprimento:
+          type: number
+          format: float
+          description: Comprimento do produto/caixa em centímetros
+          minimum: 0.1
+          example: 25.0
+    
+    ResponseEmpacotamento:
+      type: object
+      required:
+        - pedidos
+      properties:
+        pedidos:
+          type: array
+          description: Lista de pedidos com suas respectivas caixas
+          items:
+            $ref: '#/components/schemas/PedidoEmpacotado'
+    
+    PedidoEmpacotado:
+      type: object
+      required:
+        - pedido_id
+        - caixas
+      properties:
+        pedido_id:
+          type: integer
+          description: Identificador único do pedido
+          example: 1
+        caixas:
+          type: array
+          description: Lista de caixas necessárias para o pedido
+          items:
+            $ref: '#/components/schemas/Caixa'
+    
+    Caixa:
+      type: object
+      required:
+        - caixa_id
+        - produtos
+      properties:
+        caixa_id:
+          type: string
+          description: Identificador da caixa utilizada
+          example: "caixa 3"
+        produtos:
+          type: array
+          description: Lista de IDs dos produtos contidos na caixa
+          items:
+            type: string
+          example: ["PS5", "Volante"]
+    
+    Erro:
+      type: object
+      required:
+        - codigo
+        - mensagem
+      properties:
+        codigo:
+          type: integer
+          description: Código HTTP do erro
+          example: 400
+        mensagem:
+          type: string
+          description: Descrição do erro
+          example: "Dados de entrada inválidos"
+        detalhes:
+          type: string
+          description: Detalhes específicos do erro
+          example: "O campo 'dimensoes' é obrigatório para todos os produtos"
+
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+security:
+  - ApiKeyAuth: []
+  - BearerAuth: []
