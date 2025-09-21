@@ -37,3 +37,7 @@ ou
 
 > npm i
 > npm start
+
+### O que falta fazer?
+
+> Terminar a implentação de login usando OAuth e JWT
